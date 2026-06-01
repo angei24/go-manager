@@ -6,6 +6,16 @@
 
 ## 安装
 
+### 从 GitHub Release 安装
+
+发布 tag（如 `v0.1.0`）后，安装脚本会自动下载对应平台的预编译包：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/angei24/go-manager/main/scripts/install.sh | bash
+# 指定版本
+GM_VERSION=v0.1.0 curl -fsSL https://raw.githubusercontent.com/angei24/go-manager/main/scripts/install.sh | bash
+```
+
 ### 一键安装（推荐）
 
 **macOS / Linux：**
@@ -62,7 +72,36 @@ cd go-manager
 go build ./cmd/gm/.
 ```
 
-> **说明：** 若 GitHub 尚未发布 Release，安装脚本会自动克隆仓库并用本地 Go 编译。发布 Release 后，脚本会优先下载预编译二进制（命名格式：`gm_<tag>_<os>_<arch>.tar.gz` / `.zip`）。
+> **说明：** 若 GitHub 尚未发布 Release，安装脚本会自动克隆仓库并用本地 Go 编译。
+
+## 发布 Release（维护者）
+
+仓库已配置 [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送 `v*` 标签后会自动构建并上传资产。
+
+```bash
+# 1. 确认版本号与 internal/version/version.go 一致
+# 2. 提交并推送到 main
+git push origin main
+
+# 3. 打标签并推送（触发 CI 发布）
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+也可在 GitHub 网页：**Releases → Draft a new release → 选择 tag `v0.1.0`**，若已跑完 Actions 会自动附带构建产物。
+
+本地试打包（与 CI 相同）：
+
+```bash
+chmod +x scripts/release-build.sh
+./scripts/release-build.sh v0.1.0
+```
+
+手动发布（未用 Actions 时）：
+
+```bash
+gh release create v0.1.0 dist/* --title "v0.1.0" --notes "首个正式版本"
+```
 
 ## 快速开始
 
@@ -90,6 +129,7 @@ gm tool list
 
 | 命令 | 说明 |
 |------|------|
+| `gm version` | 显示 gm 版本 |
 | `gm init [dir]` | 创建项目（git、go.mod、main.go、README、.gm-version） |
 | `gm go list` | 已安装版本 + 当前支持安装的最新两个 stable minor（如 1.25.x / 1.26.x 的最新 patch） |
 | `gm go install <ver> [ver...]` | 下载安装一个或多个 Go SDK |
@@ -127,6 +167,10 @@ gm tool list
 ```bash
 ./scripts/verify.sh
 ```
+
+## 鸣谢
+
+[Cursor](https://cursor.com/cn/home)
 
 ## 许可
 

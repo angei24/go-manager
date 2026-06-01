@@ -1,7 +1,6 @@
 package gover
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -9,6 +8,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/bytedance/sonic"
 )
 
 const defaultDLAPI = "https://go.dev/dl/?mode=json"
@@ -53,7 +54,7 @@ func FetchReleases() ([]Release, error) {
 		return nil, err
 	}
 	var releases []Release
-	if err := json.Unmarshal(body, &releases); err != nil {
+	if err := sonic.Unmarshal(body, &releases); err != nil {
 		return nil, fmt.Errorf("parse releases: %w", err)
 	}
 	return releases, nil

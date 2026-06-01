@@ -1,11 +1,11 @@
 package gover
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 
 	"github.com/angei24/go-manager/internal/config"
+	"github.com/bytedance/sonic"
 )
 
 // VersionsIndex tracks installed SDKs.
@@ -26,7 +26,7 @@ func loadIndex() (VersionsIndex, error) {
 		return VersionsIndex{}, err
 	}
 	var idx VersionsIndex
-	if err := json.Unmarshal(data, &idx); err != nil {
+	if err := sonic.Unmarshal(data, &idx); err != nil {
 		return VersionsIndex{}, err
 	}
 	return idx, nil
@@ -40,7 +40,7 @@ func saveIndex(idx VersionsIndex) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(idx, "", "  ")
+	data, err := sonic.MarshalIndent(idx, "", "  ")
 	if err != nil {
 		return err
 	}

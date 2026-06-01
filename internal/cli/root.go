@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/angei24/go-manager/internal/version"
 	"github.com/spf13/cobra"
 )
 
@@ -15,10 +16,10 @@ func Execute() error {
 }
 
 var rootCmd = &cobra.Command{
-	Use:   "gm",
-	Short: "Go toolchain manager (versions, modules, tools)",
-	Long: `gm manages Go SDK versions, project dependencies, and global tools.
-Inspired by uv for Python.`,
+	Use:     "gm",
+	Short:   "Go toolchain manager (versions, modules, tools)",
+	Long:    `gm manages Go SDK versions, project dependencies, and global tools.`,
+	Version: version.Version,
 	SilenceUsage:  true,
 	SilenceErrors: true,
 }
