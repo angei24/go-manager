@@ -1,11 +1,13 @@
 # gm installer for Windows (PowerShell 5.1+)
 # Usage:
 #   irm https://raw.githubusercontent.com/angei24/go-manager/main/scripts/install.ps1 | iex
-#   .\scripts\install.ps1
-#   .\scripts\install.ps1 -FromSource
+#   .\scripts\install.ps1                  # install latest GitHub release
+#   .\scripts\install.ps1 -Local           # build from local repo checkout
+#   .\scripts\install.ps1 -FromSource      # build from source (local or git clone)
 
 [CmdletBinding()]
 param(
+    [switch]$Local,
     [switch]$FromSource,
     [string]$InstallDir = "",
     [string]$Repo = "angei24/go-manager",
@@ -145,9 +147,20 @@ function Install-Gm {
     Write-Step "Platform: $os/$arch"
     Write-Step "Install dir: $installDir"
 
+    if ($Local) {
+        $root = Get-RepoRootFromScript
+        if (-not $root) {
+            Write-Err "-Local requires running inside the go-manager repository"
+        }
+        Build-FromDir $root $dest
+        Write-Step "Installed gm from local source to $dest"
+        return $installDir, $dest
+    }
+
     if ($FromSource -or $Version -eq "source") {
         $root = Get-RepoRootFromScript
         if ($root) { Build-FromDir $root $dest } else { Build-FromGit $dest }
+        Write-Step "Installed gm from source to $dest"
         return $installDir, $dest
     }
 
@@ -159,6 +172,7 @@ function Install-Gm {
     Write-Warn "No GitHub release found (or download failed); building from source ..."
     $root = Get-RepoRootFromScript
     if ($root) { Build-FromDir $root $dest } else { Build-FromGit $dest }
+    Write-Step "Installed gm from source to $dest"
     return $installDir, $dest
 }
 

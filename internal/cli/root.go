@@ -16,10 +16,10 @@ func Execute() error {
 }
 
 var rootCmd = &cobra.Command{
-	Use:     "gm",
-	Short:   "Go toolchain manager (versions, modules, tools)",
-	Long:    `gm manages Go SDK versions, project dependencies, and global tools.`,
-	Version: version.Version,
+	Use:           "gm",
+	Short:         "Go toolchain manager (versions, modules, tools)",
+	Long:          `gm manages Go SDK versions, project dependencies, and global tools.`,
+	Version:       version.Version,
 	SilenceUsage:  true,
 	SilenceErrors: true,
 }

@@ -27,19 +27,22 @@ curl -fsSL https://raw.githubusercontent.com/angei24/go-manager/main/scripts/ins
 或在仓库目录内：
 
 ```bash
-./scripts/install.sh
+./scripts/install.sh              # 安装最新 GitHub Release
+./scripts/install.sh --local      # 从当前仓库源码编译安装（开发时用）
 ```
 
 **Windows（PowerShell）：**
 
 ```powershell
 irm https://raw.githubusercontent.com/angei24/go-manager/main/scripts/install.ps1 | iex
+.\scripts\install.ps1 -Local      # 从本地仓库编译
 ```
 
 或 CMD：
 
 ```cmd
 scripts\install.bat
+scripts\install.bat --local
 ```
 
 默认安装到 `~/.local/bin`（Windows 为 `%USERPROFILE%\.local\bin`）。若该目录不在 PATH 中，脚本会提示如何配置。
@@ -48,20 +51,25 @@ scripts\install.bat
 
 | 选项 | 说明 |
 |------|------|
-| `--from-source` / `-FromSource` | 从源码编译（需 Go 1.21+ 与 git） |
+| （默认） | 下载安装最新 GitHub Release |
+| `--local` / `-Local` | 从**当前仓库目录**源码编译安装（须在 go-manager 根目录执行） |
+| `--from-source` / `-FromSource` | 从源码编译（优先本地仓库，否则 git clone） |
 | `--dir PATH` / `-InstallDir PATH` | 自定义安装目录 |
 | `--repo OWNER/REPO` | GitHub 仓库（默认 `angei24/go-manager`） |
-| `--version TAG` | 指定 Release 标签；无 Release 时自动回退到源码编译 |
+| `--version TAG` | 指定 Release 标签 |
 | `-AddToPath`（仅 Windows） | 自动加入当前用户 PATH |
 
 示例：
 
 ```bash
-# 安装到 ~/bin
-GM_INSTALL_DIR=$HOME/bin ./scripts/install.sh
+# 安装最新 Release（默认）
+./scripts/install.sh
 
-# 强制从当前仓库源码编译
-./scripts/install.sh --from-source
+# 开发中：安装当前本地代码
+./scripts/install.sh --local
+
+# 安装到 ~/bin
+GM_INSTALL_DIR=$HOME/bin ./scripts/install.sh --local
 ```
 
 ### 手动编译
@@ -129,7 +137,10 @@ gm tool list
 
 | 命令 | 说明 |
 |------|------|
-| `gm version` | 显示 gm 版本 |
+| `gm version` | 显示 gm 版本（简写） |
+| `gm self version` | 显示 gm 版本与可执行文件路径 |
+| `gm self update` | 检查 GitHub Release 并自动更新 gm |
+| `gm build [flags] [packages]` | 使用项目 Go 版本构建（等同 `go build`） |
 | `gm init [dir]` | 创建项目（git、go.mod、main.go、README、.gm-version） |
 | `gm go list` | 已安装版本 + 当前支持安装的最新两个 stable minor（如 1.25.x / 1.26.x 的最新 patch） |
 | `gm go install <ver> [ver...]` | 下载安装一个或多个 Go SDK |

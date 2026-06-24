@@ -2,16 +2,18 @@
 # gm installer for macOS and Linux
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/angei24/go-manager/main/scripts/install.sh | bash
-#   ./scripts/install.sh
-#   GM_INSTALL_DIR=~/bin ./scripts/install.sh --from-source
+#   ./scripts/install.sh                    # install latest GitHub release
+#   ./scripts/install.sh --local            # build from local repo checkout
+#   GM_INSTALL_DIR=~/bin ./scripts/install.sh --local
 
 set -euo pipefail
 
 GM_REPO="${GM_REPO:-angei24/go-manager}"
 GM_BRANCH="${GM_BRANCH:-main}"
-GM_VERSION="${GM_VERSION:-}"          # empty = latest release, or "source" to force build
-GM_INSTALL_DIR="${GM_INSTALL_DIR:-}"    # default set below
+GM_VERSION="${GM_VERSION:-}"
+GM_INSTALL_DIR="${GM_INSTALL_DIR:-}"
 GM_FROM_SOURCE="${GM_FROM_SOURCE:-0}"
+GM_LOCAL="${GM_LOCAL:-0}"
 
 usage() {
 	cat <<'EOF'
@@ -21,20 +23,24 @@ Usage:
   install.sh [options]
 
 Options:
-  --from-source    Build from git source (requires Go 1.21+)
+  --local          Build and install from local repo checkout (run inside go-manager)
+  --from-source    Build from source (local repo if available, else git clone)
   --dir PATH       Install directory (default: ~/.local/bin)
-  --repo OWNER/REPO  GitHub repository (default: angei24/go-manager)
-  --branch NAME    Git branch when building from source (default: main)
+  --repo OWNER/REPO  GitHub repository for release / git clone (default: angei24/go-manager)
+  --branch NAME    Git branch when cloning source (default: main)
   --version TAG    Release tag to download (default: latest)
   -h, --help       Show this help
 
+Default (no flags): download and install the latest GitHub release.
+
 Environment:
-  GM_INSTALL_DIR, GM_REPO, GM_BRANCH, GM_VERSION, GM_FROM_SOURCE
+  GM_INSTALL_DIR, GM_REPO, GM_BRANCH, GM_VERSION, GM_FROM_SOURCE, GM_LOCAL
 
 Examples:
-  curl -fsSL .../install.sh | bash
+  ./scripts/install.sh
+  ./scripts/install.sh --local
   ./scripts/install.sh --from-source
-  GM_INSTALL_DIR=$HOME/bin ./scripts/install.sh
+  GM_INSTALL_DIR=$HOME/bin ./scripts/install.sh --local
 EOF
 }
 
@@ -45,7 +51,15 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 parse_args() {
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
-		--from-source) GM_FROM_SOURCE=1; shift ;;
+		--local)
+			GM_LOCAL=1
+			GM_FROM_SOURCE=1
+			shift
+			;;
+		--from-source)
+			GM_FROM_SOURCE=1
+			shift
+			;;
 		--dir)
 			[[ $# -ge 2 ]] || die "--dir requires a path"
 			GM_INSTALL_DIR="$2"
@@ -165,12 +179,15 @@ build_from_git() {
 	local tmp dest
 	dest="$1"
 	tmp="$(mktemp -d)"
-	trap 'rm -rf "$tmp"' RETURN
-	need_cmd git
-	need_cmd go
-	log "Cloning https://github.com/${GM_REPO}.git (branch ${GM_BRANCH}) ..."
-	git clone --depth 1 --branch "$GM_BRANCH" "https://github.com/${GM_REPO}.git" "$tmp/repo"
-	build_from_dir "$tmp/repo" "$dest"
+	# subshell so EXIT trap does not leak to caller
+	(
+		trap 'rm -rf "$tmp"' EXIT
+		need_cmd git
+		need_cmd go
+		log "Cloning https://github.com/${GM_REPO}.git (branch ${GM_BRANCH}) ..."
+		git clone --depth 1 --branch "$GM_BRANCH" "https://github.com/${GM_REPO}.git" "$tmp/repo"
+		build_from_dir "$tmp/repo" "$dest"
+	)
 }
 
 fetch_release_tag() {
@@ -186,32 +203,43 @@ fetch_release_tag() {
 }
 
 download_release() {
-	local os arch tag dest tmpdir asset url
+	local os arch tag dest asset url
 	read -r os arch <<<"$(detect_platform)"
 	dest="$1"
 	tag="$(fetch_release_tag)" || return 1
 	asset="gm_${tag}_${os}_${arch}.tar.gz"
 	url="https://github.com/${GM_REPO}/releases/download/${tag}/${asset}"
-	tmpdir="$(mktemp -d)"
-	trap 'rm -rf "$tmpdir"' RETURN
-	need_cmd curl
-	log "Downloading ${url} ..."
-	if ! curl -fsSL "$url" -o "$tmpdir/$asset"; then
-		return 1
-	fi
-	tar -xzf "$tmpdir/$asset" -C "$tmpdir"
-	if [[ ! -f "$tmpdir/gm" ]]; then
-		warn "release archive missing gm binary"
-		return 1
-	fi
-	install -m 0755 "$tmpdir/gm" "$dest"
+
+	# subshell isolates temp dir cleanup
+	(
+		tmpdir="$(mktemp -d)"
+		trap 'rm -rf "$tmpdir"' EXIT
+		need_cmd curl
+		log "Downloading ${url} ..."
+		if ! curl -fsSL "$url" -o "$tmpdir/$asset"; then
+			exit 1
+		fi
+		tar -xzf "$tmpdir/$asset" -C "$tmpdir"
+		if [[ ! -f "$tmpdir/gm" ]]; then
+			warn "release archive missing gm binary"
+			exit 1
+		fi
+		install -m 0755 "$tmpdir/gm" "$dest"
+	)
 }
 
 install_binary() {
-	local install_dir dest
+	local install_dir dest root
 	install_dir="$(default_install_dir)"
 	mkdir -p "$install_dir"
 	dest="${install_dir%/}/gm"
+
+	if [[ "$GM_LOCAL" == "1" ]]; then
+		root="$(repo_root_from_script)" || die "--local requires running inside the go-manager repository"
+		build_from_dir "$root" "$dest"
+		log "Installed gm from local source to $dest"
+		return
+	fi
 
 	if [[ "$GM_FROM_SOURCE" == "1" || "$GM_VERSION" == "source" ]]; then
 		if root="$(repo_root_from_script)"; then
@@ -219,6 +247,7 @@ install_binary() {
 		else
 			build_from_git "$dest"
 		fi
+		log "Installed gm from source to $dest"
 		return
 	fi
 
@@ -233,6 +262,7 @@ install_binary() {
 	else
 		build_from_git "$dest"
 	fi
+	log "Installed gm from source to $dest"
 }
 
 verify_install() {
