@@ -19,9 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
+      - uses: dtolnay/rust-toolchain@stable
 
       - name: Build release binaries
         env:
@@ -37,8 +35,8 @@ jobs:
               ext=".exe"
             fi
             echo "==> ${goos}/${goarch}"
-            GOOS="$goos" GOARCH="$goarch" CGO_ENABLED=0 \
-              go build -trimpath -ldflags="-s -w" -o "dist/${out}" ./cmd/gm
+            cargo build --release --locked
+            cp target/release/gm "dist/${out}"
             if [ "$goos" = "windows" ]; then
               archive="dist/gm_${TAG}_${goos}_${goarch}.zip"
               (cd dist && zip -q "gm_${TAG}_${goos}_${goarch}.zip" "$out")

@@ -152,7 +152,7 @@ repo_root_from_script() {
 	local src="${BASH_SOURCE[0]:-$0}"
 	local dir
 	dir="$(cd "$(dirname "$src")/.." && pwd)"
-	if [[ -f "$dir/go.mod" && -f "$dir/cmd/gm/main.go" ]]; then
+	if [[ -f "$dir/Cargo.toml" && -f "$dir/src/main.rs" ]]; then
 		printf '%s' "$dir"
 		return 0
 	fi
@@ -166,11 +166,12 @@ need_cmd() {
 build_from_dir() {
 	local root="$1"
 	local dest="$2"
-	need_cmd go
+	need_cmd cargo
 	log "Building gm from $root ..."
 	(
 		cd "$root"
-		GO111MODULE=on go build -ldflags="-s -w" -o "$dest" ./cmd/gm
+		cargo build --release --locked
+		cp target/release/gm "$dest"
 	)
 	chmod +x "$dest"
 }
@@ -235,7 +236,7 @@ install_binary() {
 	dest="${install_dir%/}/gm"
 
 	if [[ "$GM_LOCAL" == "1" ]]; then
-		root="$(repo_root_from_script)" || die "--local requires running inside the go-manager repository"
+		root="$(repo_root_from_script)" || die "--local requires running inside the gm repository"
 		build_from_dir "$root" "$dest"
 		log "Installed gm from local source to $dest"
 		return

@@ -72,22 +72,23 @@ scripts\install.bat --local
 GM_INSTALL_DIR=$HOME/bin ./scripts/install.sh --local
 ```
 
-### 手动编译
+### 手动编译（Rust）
 
 ```bash
 git clone https://github.com/angei24/go-manager.git
 cd go-manager
-go build ./cmd/gm/.
+cargo build --release
+# 可执行文件位于 target/release/gm（Windows 为 gm.exe）
 ```
 
-> **说明：** 若 GitHub 尚未发布 Release，安装脚本会自动克隆仓库并用本地 Go 编译。
+> **说明：** 若 GitHub 尚未发布 Release，安装脚本会自动克隆仓库并使用 Cargo 编译。`--local` 和 `--from-source` 需要先安装 Rust/Cargo。
 
 ## 发布 Release（维护者）
 
 仓库已配置 [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送 `v*` 标签后会自动构建并上传资产。
 
 ```bash
-# 1. 确认版本号与 internal/version/version.go 一致
+# 1. 确认 Cargo.toml 中的版本号
 # 2. 提交并推送到 main
 git push origin main
 
@@ -179,9 +180,12 @@ gm tool list
 ./scripts/verify.sh
 ```
 
+`gm` 由 Rust/Cargo 构建。运行项目命令时需要可用的 Go SDK，首次使用可以先执行 `gm go install 1.26`。
+
 ## 鸣谢
 
-[Cursor](https://cursor.com/cn/home)
+- [Cursor](https://cursor.com/cn/home)
+- [Codex](https://openai.com/codex/)
 
 ## 许可
 

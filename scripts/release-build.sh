@@ -21,8 +21,8 @@ build_one() {
 		out="gm.exe"
 	fi
 	echo "==> ${goos}/${goarch}"
-	GOOS="$goos" GOARCH="$goarch" CGO_ENABLED=0 \
-		go build -trimpath -ldflags="-s -w" -o "dist/${out}" ./cmd/gm
+	cargo build --release --locked
+	cp target/release/gm "dist/${out}"
 	if [[ "$goos" == windows ]]; then
 		( cd dist && zip -q "gm_${TAG}_${goos}_${goarch}.zip" "$out" )
 		rm -f "dist/${out}"

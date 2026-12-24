@@ -4,10 +4,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 echo "== build =="
-go build -o gm ./cmd/gm
+cargo build --release --locked
+cp target/release/gm ./gm
 
 echo "== unit tests =="
-go test ./...
+cargo test --locked
 
 echo "== gm help =="
 ./gm --help >/dev/null

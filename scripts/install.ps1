@@ -33,7 +33,7 @@ function Get-DefaultInstallDir {
 
 function Get-RepoRootFromScript {
     $root = Split-Path -Parent $PSScriptRoot
-    if ((Test-Path (Join-Path $root "go.mod")) -and (Test-Path (Join-Path $root "cmd\gm\main.go"))) {
+    if ((Test-Path (Join-Path $root "Cargo.toml")) -and (Test-Path (Join-Path $root "src\main.rs"))) {
         return $root
     }
     return $null
@@ -73,13 +73,14 @@ function Show-PathHint([string]$Dir) {
 }
 
 function Build-FromDir([string]$Root, [string]$Dest) {
-    if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
-        Write-Err "Go 1.21+ is required to build from source. Install from https://go.dev/dl/"
+    if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+        Write-Err "Rust/Cargo is required to build from source. Install from https://rustup.rs/"
     }
     Write-Step "Building gm from $Root ..."
     Push-Location $Root
     try {
-        & go build -ldflags="-s -w" -o $Dest .\cmd\gm
+        & cargo build --release --locked
+        Copy-Item -Force (Join-Path $Root "target\release\gm.exe") $Dest
     } finally {
         Pop-Location
     }
@@ -87,7 +88,7 @@ function Build-FromDir([string]$Root, [string]$Dest) {
 
 function Build-FromGit([string]$Dest) {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Err "git is required" }
-    if (-not (Get-Command go -ErrorAction SilentlyContinue)) { Write-Err "Go 1.21+ is required" }
+    if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { Write-Err "Rust/Cargo is required" }
     $tmp = Join-Path $env:TEMP ("gm-install-" + [guid]::NewGuid().ToString("n"))
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
     try {
@@ -150,7 +151,7 @@ function Install-Gm {
     if ($Local) {
         $root = Get-RepoRootFromScript
         if (-not $root) {
-            Write-Err "-Local requires running inside the go-manager repository"
+            Write-Err "-Local requires running inside the gm repository"
         }
         Build-FromDir $root $dest
         Write-Step "Installed gm from local source to $dest"
