@@ -1,5 +1,5 @@
 @echo off
-REM gm installer launcher for Windows CMD
+REM gom installer launcher for Windows CMD
 REM Usage:
 REM   install.bat                  install latest GitHub release
 REM   install.bat --local          build from local repo checkout

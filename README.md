@@ -1,4 +1,4 @@
-# gm — Go 工具链管理器
+# gom — Go 工具链管理器
 
 类 [uv](https://github.com/astral-sh/uv) 体验的 Go 项目管理 CLI：多版本 SDK、模块依赖、全局工具。
 
@@ -13,7 +13,7 @@
 ```bash
 curl -fsSL https://raw.githubusercontent.com/angei24/go-manager/main/scripts/install.sh | bash
 # 指定版本
-GM_VERSION=v0.1.0 curl -fsSL https://raw.githubusercontent.com/angei24/go-manager/main/scripts/install.sh | bash
+GOM_VERSION=v0.1.0 curl -fsSL https://raw.githubusercontent.com/angei24/go-manager/main/scripts/install.sh | bash
 ```
 
 ### 一键安装（推荐）
@@ -69,7 +69,7 @@ scripts\install.bat --local
 ./scripts/install.sh --local
 
 # 安装到 ~/bin
-GM_INSTALL_DIR=$HOME/bin ./scripts/install.sh --local
+GOM_INSTALL_DIR=$HOME/bin ./scripts/install.sh --local
 ```
 
 ### 手动编译（Rust）
@@ -78,7 +78,7 @@ GM_INSTALL_DIR=$HOME/bin ./scripts/install.sh --local
 git clone https://github.com/angei24/go-manager.git
 cd go-manager
 cargo build --release
-# 可执行文件位于 target/release/gm（Windows 为 gm.exe）
+# 可执行文件位于 target/release/gom（Windows 为 gom.exe）
 ```
 
 > **说明：** 若 GitHub 尚未发布 Release，安装脚本会自动克隆仓库并使用 Cargo 编译。`--local` 和 `--from-source` 需要先安装 Rust/Cargo。
@@ -116,63 +116,63 @@ gh release create v0.1.0 dist/* --title "v0.1.0" --notes "首个正式版本"
 
 ```bash
 # 安装并切换 Go 版本
-gm go install 1.22.5
-gm go use 1.22.5 --global
+gom go install 1.22.5
+gom go use 1.22.5 --global
 
 # 新建项目
-gm init myapp --module example.com/myapp
+gom init myapp --module example.com/myapp
 cd myapp
 
 # 依赖管理
-gm add github.com/spf13/cobra@latest
-gm sync
-gm remove github.com/spf13/cobra
+gom add github.com/spf13/cobra@latest
+gom sync
+gom remove github.com/spf13/cobra
 
 # 全局工具（类似 pipx / uv tool）
-gm tool install golang.org/x/tools/gopls@latest
+gom tool install golang.org/x/tools/gopls@latest
 # 工具安装到 ~/go/bin（与官方 go install 相同，需已在 PATH 中）
-gm tool list
+gom tool list
 ```
 
 ## 命令
 
 | 命令 | 说明 |
 |------|------|
-| `gm version` | 显示 gm 版本（简写） |
-| `gm self version` | 显示 gm 版本与可执行文件路径 |
-| `gm self update` | 检查 GitHub Release 并自动更新 gm |
-| `gm build [flags] [packages]` | 使用项目 Go 版本构建（等同 `go build`） |
-| `gm init [dir]` | 创建项目（git、go.mod、main.go、README、.gm-version） |
-| `gm go list` | 已安装版本 + 当前支持安装的最新两个 stable minor（如 1.25.x / 1.26.x 的最新 patch） |
-| `gm go install <ver> [ver...]` | 下载安装一个或多个 Go SDK |
-| `gm go use <ver> [--global]` | 同步更新 `.gm-version` 与 `go.mod` 的 `go`/`toolchain` 行 |
-| `gm go uninstall <ver> [ver...]` | 卸载一个或多个已安装版本 |
-| `gm add <pkg> [pkg...]` | `go get` 添加一个或多个依赖 |
-| `gm remove <pkg> [pkg...]` | `go mod edit -droprequire` 移除多个依赖 |
-| `gm sync [--check]` | `go mod tidy` + `go mod download` |
-| `gm tool install/uninstall <name> [names...]` | 安装/卸载一个或多个全局工具（`~/go/bin`） |
-| `gm tool list` | 列出 `~/go/bin` 中的工具及编译所用 Go 版本 |
+| `gom version` | 显示 gom 版本（简写） |
+| `gom self version` | 显示 gom 版本与可执行文件路径 |
+| `gom self update` | 检查 GitHub Release 并自动更新 gom |
+| `gom build [flags] [packages]` | 使用项目 Go 版本构建（等同 `go build`） |
+| `gom init [dir]` | 创建项目（git、go.mod、main.go、README、.go-version） |
+| `gom go list` | 已安装版本 + 当前支持安装的最新两个 stable minor（如 1.25.x / 1.26.x 的最新 patch） |
+| `gom go install <ver> [ver...]` | 下载安装一个或多个 Go SDK |
+| `gom go use <ver> [--global]` | 同步更新 `.go-version` 与 `go.mod` 的 `go`/`toolchain` 行 |
+| `gom go uninstall <ver> [ver...]` | 卸载一个或多个已安装版本 |
+| `gom add <pkg> [pkg...]` | `go get` 添加一个或多个依赖 |
+| `gom remove <pkg> [pkg...]` | `go mod edit -droprequire` 移除多个依赖 |
+| `gom sync [--check]` | `go mod tidy` + `go mod download` |
+| `gom tool install/uninstall <name> [names...]` | 安装/卸载一个或多个全局工具（`~/go/bin`） |
+| `gom tool list` | 列出 `~/go/bin` 中的工具及编译所用 Go 版本 |
 
 ## 配置与目录
 
 | 路径 | 用途 |
 |------|------|
-| `~/.local/share/gm/versions/` | 已安装的 Go SDK（GOROOT） |
+| `~/.local/share/gom/versions/` | 已安装的 Go SDK（GOROOT） |
 | `~/go/bin/` | 全局工具目录（与 `go install` 默认一致，可用 `GOBIN` 覆盖） |
-| `~/.config/gm/config.toml` | 全局默认 Go 版本 |
-| `.gm-version` | 项目锁定 Go 版本 |
+| `~/.config/gom/config.toml` | 全局默认 Go 版本 |
+| `.go-version` | 项目锁定 Go 版本 |
 
-版本解析优先级：**`.gm-version` > `GM_GO_VERSION` > 全局 config > 系统 PATH 中的 `go`**。
+版本解析优先级：**`.go-version` > `GOM_GO_VERSION` > 全局 config > 系统 PATH 中的 `go`**。
 
 ## 环境变量
 
 | 变量 | 说明 |
 |------|------|
-| `GM_GO_VERSION` | 覆盖当前 Go 版本 |
-| `GM_DATA_DIR` | 数据目录（默认 `~/.local/share/gm`） |
-| `GM_CONFIG_DIR` | 配置目录 |
-| `GM_GO_DOWNLOAD_BASE` | 下载镜像前缀（如 `https://mirrors.example/go/`） |
-| `GM_GO_DOWNLOAD_API` | 版本列表 API URL |
+| `GOM_GO_VERSION` | 覆盖当前 Go 版本 |
+| `GOM_DATA_DIR` | 数据目录（默认 `~/.local/share/gom`） |
+| `GOM_CONFIG_DIR` | 配置目录 |
+| `GOM_GO_DOWNLOAD_BASE` | 下载镜像前缀（如 `https://mirrors.example/go/`） |
+| `GOM_GO_DOWNLOAD_API` | 版本列表 API URL |
 
 ## 验证
 
@@ -180,7 +180,7 @@ gm tool list
 ./scripts/verify.sh
 ```
 
-`gm` 由 Rust/Cargo 构建。运行项目命令时需要可用的 Go SDK，首次使用可以先执行 `gm go install 1.26`。
+`gom` 由 Rust/Cargo 构建。运行项目命令时需要可用的 Go SDK，首次使用可以先执行 `gom go install 1.26`。
 
 ## 鸣谢
 

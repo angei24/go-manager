@@ -16,18 +16,18 @@ mkdir -p dist
 
 build_one() {
 	local goos="$1" goarch="$2"
-	local out="gm"
+	local out="gom"
 	if [[ "$goos" == windows ]]; then
-		out="gm.exe"
+		out="gom.exe"
 	fi
 	echo "==> ${goos}/${goarch}"
 	cargo build --release --locked
-	cp target/release/gm "dist/${out}"
+	cp target/release/gom "dist/${out}"
 	if [[ "$goos" == windows ]]; then
-		( cd dist && zip -q "gm_${TAG}_${goos}_${goarch}.zip" "$out" )
+		( cd dist && zip -q "gom_${TAG}_${goos}_${goarch}.zip" "$out" )
 		rm -f "dist/${out}"
 	else
-		tar -C dist -czf "dist/gm_${TAG}_${goos}_${goarch}.tar.gz" "$out"
+		tar -C dist -czf "dist/gom_${TAG}_${goos}_${goarch}.tar.gz" "$out"
 		rm -f "dist/${out}"
 	fi
 }

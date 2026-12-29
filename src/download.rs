@@ -44,7 +44,7 @@ fn get(url: &str, seconds: u64) -> Result<impl io::Read> {
         .build()
         .new_agent()
         .get(url)
-        .header("User-Agent", concat!("gm/", env!("CARGO_PKG_VERSION")))
+        .header("User-Agent", concat!("gom/", env!("CARGO_PKG_VERSION")))
         .call()
         .with_context(|| format!("GET {url}"))?;
     ensure!(response.status() == 200, "{} for {url}", response.status());
@@ -74,7 +74,7 @@ fn supported(releases: Vec<Release>) -> Result<Catalog> {
 }
 pub fn releases() -> Result<Catalog> {
     let url =
-        config::var("GM_GO_DOWNLOAD_API").unwrap_or_else(|| "https://go.dev/dl/?mode=json".into());
+        config::var("GOM_GO_DOWNLOAD_API").unwrap_or_else(|| "https://go.dev/dl/?mode=json".into());
     supported(serde_json::from_reader(io::BufReader::new(get(&url, 60)?))?)
 }
 fn platform() -> (&'static str, &'static str) {
@@ -149,12 +149,12 @@ fn fetch(url: &str, sha: Option<&str>, dir: &Path, verbose: bool) -> Result<()> 
 pub fn install(inputs: &[String], verbose: bool) -> Result<()> {
     let catalog = releases()?;
     let (os, arch) = platform();
-    let base = config::var("GM_GO_DOWNLOAD_BASE").unwrap_or_else(|| "https://go.dev/dl".into());
+    let base = config::var("GOM_GO_DOWNLOAD_BASE").unwrap_or_else(|| "https://go.dev/dl".into());
     let dir = sdk::versions()?;
     fs::create_dir_all(&dir)?;
     for input in inputs {
         let v = sdk::select(input, catalog.keys())?
-            .with_context(|| format!("no supported release for {input}. Run gm go list"))?;
+            .with_context(|| format!("no supported release for {input}. Run gom go list"))?;
         let dest = dir.join(format!("go{v}"));
         if sdk::binary(&dest).is_file() {
             println!("go{v} already installed");
@@ -186,6 +186,15 @@ pub fn install(inputs: &[String], verbose: bool) -> Result<()> {
     Ok(())
 }
 
+pub fn install_latest(verbose: bool) -> Result<()> {
+    let latest = releases()?
+        .keys()
+        .next_back()
+        .cloned()
+        .context("no stable Go release available")?;
+    install(&[latest.to_string()], verbose)
+}
+
 #[derive(Deserialize)]
 struct Github {
     tag_name: String,
@@ -204,12 +213,12 @@ pub fn update(verbose: bool) -> Result<()> {
     let tag = release.tag_name;
     let latest = Version::parse(tag.strip_prefix('v').unwrap_or(&tag))?;
     if latest <= Version::parse(VERSION)? {
-        println!("gm is up to date ({VERSION})");
+        println!("gom is up to date ({VERSION})");
         return Ok(());
     }
     let (os, arch) = platform();
     let ext = if cfg!(windows) { "zip" } else { "tar.gz" };
-    let name = format!("gm_{tag}_{os}_{arch}.{ext}");
+    let name = format!("gom_{tag}_{os}_{arch}.{ext}");
     let asset = release
         .assets
         .iter()
@@ -225,10 +234,10 @@ pub fn update(verbose: bool) -> Result<()> {
     );
     let stage = tempfile::tempdir()?;
     fetch(&url, sha, stage.path(), verbose)?;
-    let exe = stage.path().join(format!("gm{}", consts::EXE_SUFFIX));
-    ensure!(exe.is_file(), "release missing gm executable");
+    let exe = stage.path().join(format!("gom{}", consts::EXE_SUFFIX));
+    ensure!(exe.is_file(), "release missing gom executable");
     self_replace::self_replace(exe)?;
-    println!("Updated gm to {latest}");
+    println!("Updated gom to {latest}");
     Ok(())
 }
 

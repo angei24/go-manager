@@ -25,9 +25,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Action {
-    /// Print the gm version
+    /// Print the gom version
     Version,
-    /// Manage gm itself
+    /// Manage gom itself
     #[command(name = "self", subcommand)]
     Self_(Maintenance),
     /// Manage Go SDKs
@@ -78,7 +78,7 @@ enum Action {
 enum Maintenance {
     /// Print version and executable path
     Version,
-    /// Install the latest gm release
+    /// Install the latest gom release
     Update,
 }
 
@@ -97,7 +97,7 @@ enum Sdk {
         #[arg(long)]
         global: bool,
     },
-    /// Remove gm-managed SDKs
+    /// Remove gom-managed SDKs
     Uninstall {
         #[arg(required = true)]
         versions: Vec<String>,
@@ -123,7 +123,7 @@ fn main() -> Result<()> {
     match action {
         Action::Version => println!("{VERSION}"),
         Action::Self_(Maintenance::Version) => {
-            println!("gm {VERSION}\nbinary: {}", env::current_exe()?.display())
+            println!("gom {VERSION}\nbinary: {}", env::current_exe()?.display())
         }
         Action::Self_(Maintenance::Update) => download::update(verbose)?,
         Action::Go(Sdk::List) => sdk::list(verbose)?,

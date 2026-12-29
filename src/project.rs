@@ -57,7 +57,7 @@ pub fn pin(dir: &Path, v: &str) -> Result<()> {
             fs::write(path, updated)?;
         }
     }
-    Ok(fs::write(dir.join(".gm-version"), format!("{v}\n"))?)
+    Ok(fs::write(dir.join(".go-version"), format!("{v}\n"))?)
 }
 fn align(dir: &Path) -> Result<()> {
     let text = fs::read_to_string(dir.join("go.mod"))?;
@@ -73,7 +73,7 @@ fn align(dir: &Path) -> Result<()> {
         })
         .context("missing go directive in go.mod")?;
     sdk::parse(v)?;
-    Ok(fs::write(dir.join(".gm-version"), format!("{v}\n"))?)
+    Ok(fs::write(dir.join(".go-version"), format!("{v}\n"))?)
 }
 
 pub fn init(
@@ -99,7 +99,14 @@ pub fn init(
             dir.file_name().and_then(|n| n.to_str()).unwrap_or("app")
         )
     });
-    let selected = sdk::resolve(&dir)?;
+    let mut selected = match sdk::resolve(&dir) {
+        Ok(Some(sdk)) => Some(sdk),
+        _ => sdk::best_available()?,
+    };
+    if selected.is_none() {
+        crate::download::install_latest(verbose)?;
+        selected = sdk::best_available()?;
+    }
     if !no_git && !dir.join(".git").exists() {
         run(Command::new("git").current_dir(&dir).arg("init"), verbose)?;
     }
@@ -124,7 +131,22 @@ pub fn init(
             "bin/\n*.exe\n*.exe~\n*.dll\n*.so\n*.dylib\n*.test\n*.out\ngo.work.sum\n.idea/\n.vscode/\n*.swp\n",
         )?;
     }
-    align(&dir)?;
+    if selected.is_none() {
+        let output = sdk::command(&dir, None)?.arg("version").output()?;
+        ensure!(
+            output.status.success(),
+            "unable to determine system Go version"
+        );
+        let text = String::from_utf8_lossy(&output.stdout);
+        let raw = text
+            .split_whitespace()
+            .nth(2)
+            .context("unable to parse system Go version")?;
+        let version = sdk::parse(raw)?;
+        pin(&dir, &version.to_string())?;
+    } else {
+        align(&dir)?;
+    }
     println!(
         "Initialized Go project in {} (module {module})",
         dir.display()
@@ -135,7 +157,7 @@ pub fn init(
 pub fn execute(action: Action, dir: &Path, verbose: bool) -> Result<()> {
     ensure!(
         dir.join("go.mod").is_file(),
-        "no go.mod in {}. Run gm init",
+        "no go.mod in {}. Run gom init",
         dir.display()
     );
     let selected = sdk::resolve(dir)?;
@@ -170,7 +192,7 @@ pub fn execute(action: Action, dir: &Path, verbose: bool) -> Result<()> {
             }
             if check {
                 return run(&mut cmd, verbose)
-                    .context("go mod tidy -diff failed. Check dependencies with gm sync");
+                    .context("go mod tidy -diff failed. Check dependencies with gom sync");
             }
             run(&mut cmd, verbose)?;
             run(command()?.args(["mod", "download"]), verbose)?;

@@ -52,7 +52,7 @@ fn list(dir: &Path, bin: &Path) -> Result<()> {
     }
     if paths.is_empty() {
         println!(
-            "No tools in {}\nInstall with: gm tool install <package>",
+            "No tools in {}\nInstall with: gom tool install <package>",
             bin.display()
         );
         return Ok(());

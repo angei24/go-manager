@@ -11,7 +11,7 @@ pub fn home() -> Result<PathBuf> {
     env::home_dir().context("cannot determine home directory")
 }
 pub fn data() -> Result<PathBuf> {
-    if let Some(dir) = var("GM_DATA_DIR") {
+    if let Some(dir) = var("GOM_DATA_DIR") {
         return Ok(PathBuf::from(dir));
     }
     let base = var("XDG_DATA_HOME").or_else(|| {
@@ -25,7 +25,7 @@ pub fn data() -> Result<PathBuf> {
         Some(p) => PathBuf::from(p),
         None => home()?.join(".local/share"),
     }
-    .join("gm"))
+    .join("gom"))
 }
 pub fn bin() -> Result<PathBuf> {
     if let Some(dir) = var("GOBIN") {
@@ -39,9 +39,9 @@ pub fn bin() -> Result<PathBuf> {
     .join("bin"))
 }
 fn config_file() -> Result<PathBuf> {
-    Ok(match var("GM_CONFIG_DIR") {
+    Ok(match var("GOM_CONFIG_DIR") {
         Some(p) => PathBuf::from(p),
-        None => home()?.join(".config/gm"),
+        None => home()?.join(".config/gom"),
     }
     .join("config.toml"))
 }
@@ -75,12 +75,12 @@ pub fn set_global(version: &str) -> Result<()> {
 }
 pub fn resolve(dir: &Path) -> Result<Option<String>> {
     for parent in dir.ancestors() {
-        let text = read(&parent.join(".gm-version"))?;
+        let text = read(&parent.join(".go-version"))?;
         if !text.trim().is_empty() {
             return Ok(Some(text.trim().into()));
         }
     }
-    if let Some(v) = var("GM_GO_VERSION") {
+    if let Some(v) = var("GOM_GO_VERSION") {
         return Ok(Some(v));
     }
     global()

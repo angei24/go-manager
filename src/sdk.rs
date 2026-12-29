@@ -66,7 +66,7 @@ pub fn index() -> Result<()> {
     Ok(())
 }
 pub fn uninstall(input: &str) -> Result<()> {
-    let v = select(input, managed()?.iter())?.context("no matching gm-managed SDK")?;
+    let v = select(input, managed()?.iter())?.context("no matching gom-managed SDK")?;
     let root = versions()?.join(format!("go{v}"));
     ensure!(!root.is_symlink(), "refusing to remove linked SDK");
     fs::remove_dir_all(root)?;
@@ -185,11 +185,14 @@ fn discover() -> Result<BTreeMap<Version, Sdk>> {
             Sdk {
                 version,
                 root,
-                source: "gm",
+                source: "gom",
             },
         );
     }
     Ok(map)
+}
+pub fn best_available() -> Result<Option<Sdk>> {
+    Ok(discover()?.into_iter().next_back().map(|(_, sdk)| sdk))
 }
 pub fn find(input: &str) -> Result<Sdk> {
     let version = parse(input)?;
@@ -198,12 +201,12 @@ pub fn find(input: &str) -> Result<Sdk> {
         return Ok(Sdk {
             version,
             root,
-            source: "gm",
+            source: "gom",
         });
     }
     let mut map = discover()?;
     let v = select(input, map.keys())?
-        .with_context(|| format!("Go {input} not installed. Run gm go install {input}"))?;
+        .with_context(|| format!("Go {input} not installed. Run gom go install {input}"))?;
     Ok(map.remove(&v).unwrap())
 }
 pub fn list(verbose: bool) -> Result<()> {
@@ -265,7 +268,7 @@ pub fn command(dir: &Path, sdk: Option<&Sdk>) -> Result<Command> {
         cmd
     } else {
         let path = env::var_os("PATH").unwrap_or_default();
-        let bin=env::split_paths(&path).filter(|p|p.is_absolute()).map(|p|p.join(format!("go{}",env::consts::EXE_SUFFIX))).find(|p|p.is_file()).context("Go not found in PATH. Run gm go list, gm go install <version> and gm go use <version> --global")?;
+        let bin=env::split_paths(&path).filter(|p|p.is_absolute()).map(|p|p.join(format!("go{}",env::consts::EXE_SUFFIX))).find(|p|p.is_file()).context("Go not found in PATH. Run gom go list, gom go install <version> and gom go use <version> --global")?;
         Command::new(bin)
     };
     cmd.current_dir(dir);

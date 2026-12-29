@@ -1,6 +1,7 @@
-.idea
+﻿.idea
+.openidea
 .vscode
 dist
-/gm
+/gom
 /bin/
 /target/
